@@ -121,4 +121,5 @@ export interface UserSettings {
   strictness: ReviewStrictness;
   ignoredPatterns: string[];
   autoQueueOnOpen: boolean;
+  autoApproveAndPost: boolean;
 }

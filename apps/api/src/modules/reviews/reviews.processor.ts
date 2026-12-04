@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Job } from 'bullmq';
 import { Model, Types } from 'mongoose';
 import { GithubApiService } from '../../common/github/github-api.service';
+import { EventsGateway } from '../events/events.gateway';
 import { LLM_PROVIDER, LlmProvider } from '../llm/llm.types';
 import { DiffParserService } from '../pull-requests/diff-parser.service';
 import {
@@ -13,17 +14,10 @@ import {
 import { RepositoriesService } from '../repositories/repositories.service';
 import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
+import { AiReviewJobPayload, AI_REVIEWS_QUEUE } from './reviews.constants';
+import { ReviewsService } from './reviews.service';
 import { ReviewComment, ReviewCommentDocument } from './schemas/review-comment.schema';
 import { Review, ReviewDocument } from './schemas/review.schema';
-
-export const AI_REVIEWS_QUEUE = 'ai-reviews';
-
-export interface AiReviewJobPayload {
-  reviewId: string;
-  userId: string;
-  repoId: string;
-  prNumber: number;
-}
 
 function matchesGlob(filename: string, pattern: string): boolean {
   const escaped = pattern
@@ -49,13 +43,15 @@ export class ReviewsProcessor extends WorkerHost {
     private readonly githubApi: GithubApiService,
     private readonly diffParser: DiffParserService,
     private readonly settingsService: SettingsService,
+    private readonly reviewsService: ReviewsService,
+    private readonly eventsGateway: EventsGateway,
     @Inject(LLM_PROVIDER) private readonly llmProvider: LlmProvider,
   ) {
     super();
   }
 
   async process(job: Job<AiReviewJobPayload>): Promise<void> {
-    const { reviewId, userId, repoId, prNumber } = job.data;
+    const { reviewId, userId, repoId, prNumber, autoPost } = job.data;
     const startedAt = Date.now();
 
     const review = await this.reviewModel.findById(reviewId).exec();
@@ -73,8 +69,12 @@ export class ReviewsProcessor extends WorkerHost {
       { reviewStatus: 'in_progress' },
     );
 
+    let repoFullName: string | undefined;
+    let prTitle: string | undefined;
+
     try {
       const repo = await this.repositoriesService.findOwnedRepo(userId, repoId);
+      repoFullName = repo.fullName;
       const token = await this.usersService.getDecryptedGithubToken(userId);
       const settings = await this.settingsService.getOrCreate(userId);
 
@@ -82,6 +82,17 @@ export class ReviewsProcessor extends WorkerHost {
         this.githubApi.getPullRequest(token, repo.owner, repo.name, prNumber),
         this.githubApi.listPullRequestFiles(token, repo.owner, repo.name, prNumber),
       ]);
+      prTitle = ghPr.title;
+
+      this.eventsGateway.emitReviewProgress(userId, {
+        reviewId,
+        repoId,
+        repoName: repoFullName,
+        prNumber,
+        prTitle,
+        stage: 'processing',
+        timestamp: new Date().toISOString(),
+      });
 
       const parsedFiles = this.diffParser.parseFiles(ghFiles);
       const reviewableFiles = parsedFiles.filter(
@@ -108,6 +119,7 @@ export class ReviewsProcessor extends WorkerHost {
               })),
             });
 
+      const initialStatus = autoPost ? 'approved' : 'pending';
       if (aiComments.length > 0) {
         await this.commentModel.insertMany(
           aiComments.map((item) => ({
@@ -120,7 +132,7 @@ export class ReviewsProcessor extends WorkerHost {
             severity: item.severity,
             comment: item.comment,
             suggestedFix: item.suggestedFix,
-            status: 'pending',
+            status: initialStatus,
           })),
         );
       }
@@ -145,6 +157,21 @@ export class ReviewsProcessor extends WorkerHost {
           commentCount: aiComments.length,
         },
       );
+
+      this.eventsGateway.emitReviewProgress(userId, {
+        reviewId,
+        repoId,
+        repoName: repoFullName,
+        prNumber,
+        prTitle,
+        stage: autoPost && aiComments.length > 0 ? 'approving' : 'reviewed',
+        commentCount: aiComments.length,
+        timestamp: new Date().toISOString(),
+      });
+
+      if (autoPost && aiComments.length > 0) {
+        await this.reviewsService.postApprovedToGithub(userId, reviewId);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'AI review job failed';
       this.logger.error(`Review ${reviewId} failed: ${message}`);
@@ -165,6 +192,17 @@ export class ReviewsProcessor extends WorkerHost {
           { _id: review.pullRequestId },
           { reviewStatus: 'failed' },
         );
+
+        this.eventsGateway.emitReviewProgress(userId, {
+          reviewId,
+          repoId,
+          repoName: repoFullName,
+          prNumber,
+          prTitle,
+          stage: 'failed',
+          errorMessage: message,
+          timestamp: new Date().toISOString(),
+        });
       }
       throw err;
     }

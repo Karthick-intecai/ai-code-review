@@ -15,8 +15,9 @@ import {
   Text,
 } from '@fruit-labs/design';
 import { ApiError, apiFetch } from '@/lib/api';
+import { useReviewSocket } from '@/lib/use-review-socket';
 import { ReviewStatusBadge } from '@/components/StatusBadges';
-import { PullRequest } from '@/types';
+import { PullRequest, ReviewStatus } from '@/types';
 
 export default function PullRequestsPage() {
   const params = useParams<{ id: string }>();
@@ -50,6 +51,33 @@ export default function PullRequestsPage() {
   React.useEffect(() => {
     void loadPrs();
   }, [loadPrs]);
+
+  useReviewSocket((event) => {
+    if (event.repoId !== repoId) return;
+    const statusMap: Record<string, ReviewStatus> = {
+      queued: 'queued',
+      processing: 'in_progress',
+      reviewed: 'pending_approval',
+      approving: 'in_progress',
+      posting: 'in_progress',
+      posted: 'posted',
+      failed: 'failed',
+    };
+    const nextStatus = statusMap[event.stage];
+    if (!nextStatus) return;
+
+    setPrs((prev) =>
+      prev.map((pr) =>
+        pr.number === event.prNumber
+          ? {
+              ...pr,
+              reviewStatus: nextStatus,
+              commentCount: event.commentCount ?? pr.commentCount,
+            }
+          : pr,
+      ),
+    );
+  });
 
   const filteredPrs = React.useMemo(() => {
     if (statusFilter === 'all') return prs;

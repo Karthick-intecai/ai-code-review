@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Queue } from 'bullmq';
 import { Model, Types } from 'mongoose';
 import { GithubApiService } from '../../common/github/github-api.service';
+import { EventsGateway } from '../events/events.gateway';
 import { PullRequestsService } from '../pull-requests/pull-requests.service';
 import {
   PullRequest,
@@ -17,7 +18,8 @@ import { RepositoriesService } from '../repositories/repositories.service';
 import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
 import { UpdateReviewCommentDto } from './dto/update-review-comment.dto';
-import { AI_REVIEWS_QUEUE, AiReviewJobPayload } from './reviews.processor';
+import { buildGithubReviewBody } from './fix-prompt.helper';
+import { AI_REVIEWS_QUEUE, AiReviewJobPayload } from './reviews.constants';
 import { ReviewComment, ReviewCommentDocument } from './schemas/review-comment.schema';
 import { Review, ReviewDocument } from './schemas/review.schema';
 
@@ -35,11 +37,18 @@ export class ReviewsService {
     private readonly usersService: UsersService,
     private readonly githubApi: GithubApiService,
     private readonly settingsService: SettingsService,
+    private readonly eventsGateway: EventsGateway,
   ) {}
 
-  async enqueueReview(userId: string, repoId: string, prNumber: number) {
+  async enqueueReview(
+    userId: string,
+    repoId: string,
+    prNumber: number,
+    options?: { autoPost?: boolean },
+  ) {
     const prDetail = await this.pullRequestsService.getDetail(userId, repoId, prNumber);
     const settings = await this.settingsService.getOrCreate(userId);
+    const autoPost = options?.autoPost ?? false;
 
     const review = await this.reviewModel.create({
       userId: new Types.ObjectId(userId),
@@ -58,6 +67,7 @@ export class ReviewsService {
         userId,
         repoId,
         prNumber,
+        autoPost,
       },
       {
         attempts: 3,
@@ -75,6 +85,16 @@ export class ReviewsService {
       { _id: new Types.ObjectId(prDetail.id) },
       { reviewStatus: 'queued' },
     );
+
+    this.eventsGateway.emitReviewProgress(userId, {
+      reviewId: review.id,
+      repoId,
+      repoName: prDetail.repositoryFullName,
+      prNumber,
+      prTitle: prDetail.title,
+      stage: 'queued',
+      timestamp: new Date().toISOString(),
+    });
 
     return {
       reviewId: review.id,
@@ -197,6 +217,17 @@ export class ReviewsService {
       throw new NotFoundException('Pull request not found');
     }
 
+    this.eventsGateway.emitReviewProgress(userId, {
+      reviewId: review.id,
+      repoId: review.repositoryId.toString(),
+      repoName: repo.fullName,
+      prNumber: review.prNumber,
+      prTitle: pr.title,
+      stage: 'posting',
+      postedCount: approvedComments.length,
+      timestamp: new Date().toISOString(),
+    });
+
     const ghComments = approvedComments.map((item) => {
       const text = item.editedComment ?? item.comment;
       const fixBlock = item.suggestedFix
@@ -211,6 +242,15 @@ export class ReviewsService {
       };
     });
 
+    const reviewBody = buildGithubReviewBody({
+      repoFullName: repo.fullName,
+      prNumber: review.prNumber,
+      prTitle: pr.title,
+      headBranch: pr.headBranch,
+      baseBranch: pr.baseBranch,
+      comments: approvedComments,
+    });
+
     const ghReview = await this.githubApi.createPullRequestReview(
       token,
       repo.owner,
@@ -219,7 +259,7 @@ export class ReviewsService {
       {
         commit_id: pr.headSha,
         event: 'COMMENT',
-        body: `DiffGuard AI Review (${approvedComments.length} approved comment${approvedComments.length === 1 ? '' : 's'})`,
+        body: reviewBody,
         comments: ghComments,
       },
     );
@@ -241,6 +281,17 @@ export class ReviewsService {
       { _id: pr._id },
       { $set: { reviewStatus: 'posted' } },
     );
+
+    this.eventsGateway.emitReviewProgress(userId, {
+      reviewId: review.id,
+      repoId: review.repositoryId.toString(),
+      repoName: repo.fullName,
+      prNumber: review.prNumber,
+      prTitle: pr.title,
+      stage: 'posted',
+      postedCount: approvedComments.length,
+      timestamp: new Date().toISOString(),
+    });
 
     return {
       reviewId: review.id,

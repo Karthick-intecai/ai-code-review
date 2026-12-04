@@ -59,6 +59,10 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   GITHUB_CALLBACK_URL: string = 'http://localhost:4000/api/auth/github/callback';
 
+  @IsOptional()
+  @IsString()
+  GITHUB_WEBHOOK_SECRET?: string;
+
   @IsString()
   @IsNotEmpty()
   LLM_API_KEY!: string;

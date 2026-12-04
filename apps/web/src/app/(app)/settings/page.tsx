@@ -140,10 +140,24 @@ export default function SettingsPage() {
               <Switch
                 label="Auto-queue review when a pull request opens"
                 showLabel
-                hint="Comments still require your approval before posting to GitHub."
+                hint="Requires a GitHub webhook pointing to /api/webhooks/github."
                 checked={settings.autoQueueOnOpen}
                 onChange={(checked) =>
                   setSettings((prev) => ({ ...prev, autoQueueOnOpen: checked }))
+                }
+              />
+
+              <Switch
+                label="Auto-approve and post comments to GitHub automatically"
+                showLabel
+                hint="When enabled, DiffGuard AI automatically approves all findings and posts them (with the Copyable AI Agent Fix Prompt) to the GitHub PR."
+                checked={settings.autoApproveAndPost}
+                onChange={(checked) =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    autoApproveAndPost: checked,
+                    autoQueueOnOpen: checked ? true : prev.autoQueueOnOpen,
+                  }))
                 }
               />
             </Stack>

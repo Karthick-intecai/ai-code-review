@@ -23,6 +23,9 @@ export class UserSettings {
 
   @Prop({ default: false })
   autoQueueOnOpen!: boolean;
+
+  @Prop({ default: false })
+  autoApproveAndPost!: boolean;
 }
 
 export const UserSettingsSchema = SchemaFactory.createForClass(UserSettings);

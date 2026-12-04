@@ -366,6 +366,7 @@ export const DUMMY_SETTINGS: UserSettings = {
   strictness: 'balanced',
   ignoredPatterns: ['*.lock', 'package-lock.json', 'dist/**', '*.min.js', 'coverage/**'],
   autoQueueOnOpen: false,
+  autoApproveAndPost: false,
 };
 
 export const AI_MODELS = [

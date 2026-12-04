@@ -44,6 +44,7 @@ export class SettingsService {
       strictness: doc.strictness,
       ignoredPatterns: doc.ignoredPatterns,
       autoQueueOnOpen: doc.autoQueueOnOpen,
+      autoApproveAndPost: doc.autoApproveAndPost,
     };
   }
 }
