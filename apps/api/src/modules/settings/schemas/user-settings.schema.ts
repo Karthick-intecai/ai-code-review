@@ -21,10 +21,10 @@ export class UserSettings {
   })
   ignoredPatterns!: string[];
 
-  @Prop({ default: false })
+  @Prop({ default: true })
   autoQueueOnOpen!: boolean;
 
-  @Prop({ default: false })
+  @Prop({ default: true })
   autoApproveAndPost!: boolean;
 }
 
