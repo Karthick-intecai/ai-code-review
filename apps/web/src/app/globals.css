@@ -58,6 +58,9 @@ body {
 .dg-review-rail {
   position: sticky;
   top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .dg-mobile-only {
@@ -75,6 +78,9 @@ body {
 
   .dg-review-rail {
     position: static;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
   }
 }
 

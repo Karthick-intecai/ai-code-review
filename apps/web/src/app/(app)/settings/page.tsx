@@ -94,11 +94,12 @@ export default function SettingsPage() {
             </Text>
           </Stack>
 
-          <Card title="AI Reviewer" subtitle="Grok provider configuration">
+          <Card title="AI Reviewer" subtitle="Swappable OpenAI-compatible provider configuration">
             <Stack gap={4}>
               <Select
                 label="Model"
-                hint="All models run behind DiffGuard's swappable LLM provider interface."
+                searchable
+                hint="Supports xAI Grok, Groq, OpenAI, OpenRouter, FreeLLMAPI, and Ollama via LLM_BASE_URL."
                 value={settings.model}
                 onChange={(val) => setSettings((prev) => ({ ...prev, model: String(val) }))}
                 options={GROK_MODELS}

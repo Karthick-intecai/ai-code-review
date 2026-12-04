@@ -50,9 +50,15 @@ export class AiReviewValidator {
     rawContent: string,
     allowedFiles: Set<string>,
   ): AiReviewCommentItem[] {
+    const cleaned = rawContent
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
     let parsed: unknown;
     try {
-      parsed = JSON.parse(rawContent);
+      parsed = JSON.parse(cleaned);
     } catch {
       throw new Error('LLM returned invalid JSON');
     }

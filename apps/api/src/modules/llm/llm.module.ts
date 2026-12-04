@@ -1,15 +1,15 @@
 import { Module } from '@nestjs/common';
 import { AiReviewValidator } from './ai-review.validator';
-import { GrokLlmProvider } from './grok-llm.provider';
 import { LLM_PROVIDER } from './llm.types';
+import { OpenAiCompatibleLlmProvider } from './openai-compatible-llm.provider';
 
 @Module({
   providers: [
     AiReviewValidator,
-    GrokLlmProvider,
+    OpenAiCompatibleLlmProvider,
     {
       provide: LLM_PROVIDER,
-      useExisting: GrokLlmProvider,
+      useExisting: OpenAiCompatibleLlmProvider,
     },
   ],
   exports: [LLM_PROVIDER, AiReviewValidator],

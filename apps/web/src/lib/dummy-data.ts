@@ -371,17 +371,32 @@ export const DUMMY_SETTINGS: UserSettings = {
 export const GROK_MODELS = [
   {
     value: 'grok-3-mini',
-    label: 'Grok 3 Mini',
+    label: 'Grok 3 Mini (xAI)',
+    group: 'xAI Grok',
     description: 'Fast, low-latency code review for everyday PRs',
   },
   {
     value: 'grok-3',
-    label: 'Grok 3',
+    label: 'Grok 3 (xAI)',
+    group: 'xAI Grok',
     description: 'Deep reasoning for complex architecture & security audits',
   },
   {
-    value: 'grok-2-1212',
-    label: 'Grok 2',
-    description: 'Stable legacy model',
+    value: 'llama-3.3-70b-versatile',
+    label: 'Llama 3.3 70B (Groq)',
+    group: 'Groq',
+    description: 'Ultra-fast inference via Groq Cloud (gsk_ keys)',
+  },
+  {
+    value: 'gpt-4o-mini',
+    label: 'GPT-4o Mini (OpenAI)',
+    group: 'OpenAI',
+    description: 'Cost-effective OpenAI model',
+  },
+  {
+    value: 'x-ai/grok-3-mini-beta',
+    label: 'Grok 3 Mini Beta (OpenRouter)',
+    group: 'OpenRouter',
+    description: 'Via OpenRouter (sk-or- keys)',
   },
 ];
