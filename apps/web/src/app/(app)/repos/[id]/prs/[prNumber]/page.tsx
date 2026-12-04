@@ -26,7 +26,7 @@ import {
   toast,
 } from '@fruit-labs/design';
 import { ApiError, apiFetch } from '@/lib/api';
-import { useReviewSocket } from '@/lib/use-review-socket';
+import { useReviewSocket, useReviewSocketContext } from '@/lib/use-review-socket';
 import {
   CommentStatusBadge,
   ReviewStatusBadge,
@@ -104,6 +104,7 @@ export default function PullRequestReviewPage() {
   const [draftText, setDraftText] = React.useState('');
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [promptModalOpen, setPromptModalOpen] = React.useState(false);
+  const { liveEvents } = useReviewSocketContext();
 
   const loadDetail = React.useCallback(async () => {
     setLoading(true);
@@ -236,6 +237,25 @@ export default function PullRequestReviewPage() {
 
   const activeReviewId = detail.latestReviewId ?? comments[0]?.reviewId;
 
+  const activeLiveEvent = liveEvents.find(
+    (ev) =>
+      ev.repoId === repoId &&
+      ev.prNumber === prNumber &&
+      (ev.stage === 'queued' ||
+        ev.stage === 'processing' ||
+        ev.stage === 'approving' ||
+        ev.stage === 'posting'),
+  );
+
+  const isReviewRunning =
+    reviewing ||
+    detail.reviewStatus === 'queued' ||
+    detail.reviewStatus === 'in_progress' ||
+    Boolean(activeLiveEvent);
+
+  const activeStageLabel =
+    jobState ?? activeLiveEvent?.stage ?? (detail.reviewStatus === 'queued' ? 'queued' : 'processing');
+
   const approvedCount = comments.filter(
     (c) => c.status === 'approved' || c.status === 'edited',
   ).length;
@@ -288,6 +308,39 @@ export default function PullRequestReviewPage() {
     } catch (err) {
       toast({
         title: 'Bulk approve failed',
+        description: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setBulkApproving(false);
+    }
+  };
+
+  const handleApproveAndPostAll = async () => {
+    if (!activeReviewId) return;
+    setBulkApproving(true);
+    try {
+      if (pendingComments.length > 0) {
+        await Promise.all(
+          pendingComments.map((c) =>
+            apiFetch<ReviewComment>(`/reviews/${activeReviewId}/comments/${c.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'approved' }),
+            }),
+          ),
+        );
+      }
+      const result = await apiFetch<PostReviewResponse>(
+        `/reviews/${activeReviewId}/post`,
+        { method: 'POST' },
+      );
+      toast({
+        title: 'Approved & posted to GitHub',
+        description: `${result.postedCount} comment(s) published on PR #${prNumber}.`,
+      });
+      await loadDetail();
+    } catch (err) {
+      toast({
+        title: 'Approve & post failed',
         description: err instanceof Error ? err.message : 'Please try again.',
       });
     } finally {
@@ -382,7 +435,7 @@ export default function PullRequestReviewPage() {
         <Stack direction="row" justify="space-between" align="flex-start" wrap gap={4}>
           <Stack gap={2} style={{ maxWidth: 680 }}>
             <Stack direction="row" gap={2} align="center" wrap>
-              <ReviewStatusBadge status={reviewing ? 'in_progress' : detail.reviewStatus} />
+              <ReviewStatusBadge status={isReviewRunning ? 'in_progress' : detail.reviewStatus} />
               <Badge tone="neutral">
                 {detail.headBranch} → {detail.baseBranch}
               </Badge>
@@ -414,13 +467,29 @@ export default function PullRequestReviewPage() {
             <Button
               variant="tinted"
               icon="play"
-              loading={reviewing}
+              loading={isReviewRunning}
+              disabled={isReviewRunning}
               onClick={handleRunAiReview}
             >
-              {comments.length > 0 ? 'Re-run AI Review' : 'Run AI Review'}
+              {isReviewRunning
+                ? 'Reviewing…'
+                : comments.length > 0
+                  ? 'Re-run AI Review'
+                  : 'Run AI Review'}
             </Button>
+            {pendingComments.length > 0 && activeReviewId && (
+              <Button
+                variant="tinted"
+                icon="check"
+                loading={bulkApproving}
+                disabled={isReviewRunning || posting}
+                onClick={handleApproveAndPostAll}
+              >
+                Approve & Post All
+              </Button>
+            )}
             <Button
-              disabled={approvedCount === 0 || !activeReviewId}
+              disabled={approvedCount === 0 || !activeReviewId || isReviewRunning}
               loading={posting}
               icon="upload"
               onClick={() => setConfirmOpen(true)}
@@ -446,8 +515,8 @@ export default function PullRequestReviewPage() {
         />
       </Grid>
 
-      {reviewing && (
-        <Callout tone="info" title={`DiffGuard AI review in progress (${jobState ?? 'queued'})`}>
+      {isReviewRunning && (
+        <Callout tone="info" title={`DiffGuard AI review in progress (${activeStageLabel})`}>
           <Stack direction="row" gap={2} align="center">
             <Spinner size={16} />
             <Text size="footnote">

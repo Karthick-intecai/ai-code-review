@@ -43,8 +43,8 @@ export class SettingsService {
       model: doc.model,
       strictness: doc.strictness,
       ignoredPatterns: doc.ignoredPatterns,
-      autoQueueOnOpen: doc.autoQueueOnOpen,
-      autoApproveAndPost: doc.autoApproveAndPost,
+      autoQueueOnOpen: doc.autoQueueOnOpen ?? true,
+      autoApproveAndPost: doc.autoApproveAndPost ?? true,
     };
   }
 }
