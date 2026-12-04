@@ -58,17 +58,17 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   GITHUB_CALLBACK_URL: string = 'http://localhost:4000/api/auth/github/callback';
 
-  @IsOptional()
   @IsString()
-  GROK_API_KEY?: string;
+  @IsNotEmpty()
+  LLM_API_KEY!: string;
 
-  @IsOptional()
   @IsString()
-  GROK_BASE_URL: string = 'https://api.x.ai/v1';
+  @IsNotEmpty()
+  LLM_BASE_URL!: string;
 
-  @IsOptional()
   @IsString()
-  GROK_DEFAULT_MODEL: string = 'grok-3-mini';
+  @IsNotEmpty()
+  LLM_DEFAULT_MODEL!: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

@@ -19,7 +19,7 @@ export class SettingsService {
     if (!doc) {
       doc = await this.settingsModel.create({
         userId: userObjectId,
-        model: this.configService.get<string>('GROK_DEFAULT_MODEL', 'grok-3-mini'),
+        model: this.configService.getOrThrow<string>('LLM_DEFAULT_MODEL'),
       });
     }
     return this.serialize(doc);

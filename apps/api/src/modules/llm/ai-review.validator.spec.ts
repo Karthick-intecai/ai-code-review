@@ -37,6 +37,27 @@ describe('AiReviewValidator', () => {
     });
   });
 
+  it('strips markdown code fences wrapped around JSON', () => {
+    const raw = [
+      '```json',
+      JSON.stringify({
+        comments: [
+          {
+            file: 'src/a.ts',
+            line: 4,
+            severity: 'performance',
+            comment: 'Avoid O(n^2) loop inside handler.',
+          },
+        ],
+      }),
+      '```',
+    ].join('\n');
+
+    const result = validator.parseAndValidate(raw, new Set(['src/a.ts']));
+    expect(result).toHaveLength(1);
+    expect(result[0].severity).toBe('performance');
+  });
+
   it('throws on invalid JSON', () => {
     expect(() =>
       validator.parseAndValidate('not-json', new Set(['src/a.ts'])),
