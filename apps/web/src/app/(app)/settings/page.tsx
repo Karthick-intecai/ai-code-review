@@ -18,7 +18,7 @@ import {
   useTheme,
 } from '@fruit-labs/design';
 import { ApiError, apiFetch } from '@/lib/api';
-import { DUMMY_SETTINGS, GROK_MODELS } from '@/lib/dummy-data';
+import { AI_MODELS, DUMMY_SETTINGS } from '@/lib/dummy-data';
 import { ReviewStrictness, UserSettings } from '@/types';
 
 export default function SettingsPage() {
@@ -90,19 +90,19 @@ export default function SettingsPage() {
               Settings
             </Heading>
             <Text tone="secondary" size="subhead">
-              Configure your Grok AI reviewer, strictness, and ignored file patterns
+              Configure your DiffGuard AI reviewer, strictness, and ignored file patterns
             </Text>
           </Stack>
 
-          <Card title="AI Reviewer" subtitle="Swappable OpenAI-compatible provider configuration">
+          <Card title="AI Reviewer" subtitle="DiffGuard AI provider configuration">
             <Stack gap={4}>
               <Select
                 label="Model"
                 searchable
-                hint="Supports xAI Grok, Groq, OpenAI, OpenRouter, FreeLLMAPI, and Ollama via LLM_BASE_URL."
+                hint="Uses your configured LLM_BASE_URL and LLM_DEFAULT_MODEL from .env."
                 value={settings.model}
                 onChange={(val) => setSettings((prev) => ({ ...prev, model: String(val) }))}
-                options={GROK_MODELS}
+                options={AI_MODELS}
               />
 
               <Stack gap={2}>
@@ -128,7 +128,7 @@ export default function SettingsPage() {
 
               <TagInput
                 label="Ignored file patterns"
-                hint="Glob patterns skipped before sending diffs to Grok."
+                hint="Glob patterns skipped before sending diffs to DiffGuard AI."
                 placeholder="Add glob pattern (e.g. *.snap)"
                 value={settings.ignoredPatterns}
                 onChange={(tags) =>

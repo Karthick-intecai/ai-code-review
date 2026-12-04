@@ -114,7 +114,7 @@ export default function DashboardPage() {
           label="Avg. review time"
           value={`${stats.averageReviewTimeSec}s`}
           delta={stats.averageReviewTimeDelta}
-          footnote="Grok turnaround"
+          footnote="DiffGuard AI turnaround"
         />
         <StatTile
           label="Approval rate"
@@ -127,7 +127,7 @@ export default function DashboardPage() {
         <EmptyState
           icon="chart"
           title="No AI reviews run yet"
-          description="Connect a GitHub repository and run your first Grok AI review on a pull request."
+          description="Connect a GitHub repository and run your first DiffGuard AI review on a pull request."
           action={
             <Button icon="grid" onClick={() => router.push('/repos')}>
               Browse repositories

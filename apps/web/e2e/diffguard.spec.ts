@@ -190,6 +190,11 @@ test.describe('DiffGuard Web E2E', () => {
     await page.getByRole('button', { name: 'Approve', exact: true }).first().click();
     await expect(page.getByRole('button', { name: /Post approved \(2\)/i })).toBeVisible();
 
+    // Verify AI Fix Prompt modal
+    await page.getByRole('button', { name: 'AI Fix Prompt' }).click();
+    await expect(page.getByRole('dialog', { name: 'AI Agent Fix Prompt' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).last().click();
+
     // Open confirmation dialog and post
     await page.getByRole('button', { name: /Post approved \(2\)/i }).click();
     await expect(page.getByText(/Post 2 comment\(s\) to GitHub\?/i)).toBeVisible();

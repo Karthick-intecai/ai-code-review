@@ -368,35 +368,29 @@ export const DUMMY_SETTINGS: UserSettings = {
   autoQueueOnOpen: false,
 };
 
-export const GROK_MODELS = [
+export const AI_MODELS = [
   {
-    value: 'grok-3-mini',
-    label: 'Grok 3 Mini (xAI)',
-    group: 'xAI Grok',
-    description: 'Fast, low-latency code review for everyday PRs',
-  },
-  {
-    value: 'grok-3',
-    label: 'Grok 3 (xAI)',
-    group: 'xAI Grok',
-    description: 'Deep reasoning for complex architecture & security audits',
-  },
-  {
-    value: 'llama-3.3-70b-versatile',
-    label: 'Llama 3.3 70B (Groq)',
-    group: 'Groq',
-    description: 'Ultra-fast inference via Groq Cloud (gsk_ keys)',
+    value: 'default',
+    label: 'Default Model (from .env)',
+    group: 'Configured',
+    description: 'Uses LLM_DEFAULT_MODEL configured in your server environment',
   },
   {
     value: 'gpt-4o-mini',
-    label: 'GPT-4o Mini (OpenAI)',
+    label: 'GPT-4o Mini',
     group: 'OpenAI',
-    description: 'Cost-effective OpenAI model',
+    description: 'Fast, cost-effective OpenAI model',
   },
   {
-    value: 'x-ai/grok-3-mini-beta',
-    label: 'Grok 3 Mini Beta (OpenRouter)',
+    value: 'llama-3.3-70b-versatile',
+    label: 'Llama 3.3 70B',
+    group: 'Groq',
+    description: 'High-speed open-weight model',
+  },
+  {
+    value: 'anthropic/claude-3.5-sonnet',
+    label: 'Claude 3.5 Sonnet',
     group: 'OpenRouter',
-    description: 'Via OpenRouter (sk-or- keys)',
+    description: 'Deep reasoning for complex architecture & security audits',
   },
 ];

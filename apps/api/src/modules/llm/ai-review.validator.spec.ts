@@ -37,8 +37,9 @@ describe('AiReviewValidator', () => {
     });
   });
 
-  it('strips markdown code fences wrapped around JSON', () => {
+  it('strips markdown code fences even with surrounding explanatory text', () => {
     const raw = [
+      'Here is the review:',
       '```json',
       JSON.stringify({
         comments: [
@@ -51,6 +52,7 @@ describe('AiReviewValidator', () => {
         ],
       }),
       '```',
+      'Let me know if you need more details.',
     ].join('\n');
 
     const result = validator.parseAndValidate(raw, new Set(['src/a.ts']));
