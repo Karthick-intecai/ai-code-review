@@ -1,0 +1,107 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--label);
+}
+
+.dg-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.dg-workspace {
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+  align-items: flex-start;
+}
+
+.dg-sidebar-wrap {
+  width: 248px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 84px;
+}
+
+.dg-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.dg-login-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.dg-review-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.dg-review-rail {
+  position: sticky;
+  top: 84px;
+}
+
+.dg-mobile-only {
+  display: none;
+}
+
+.dg-desktop-only {
+  display: flex;
+}
+
+@media (max-width: 1024px) {
+  .dg-review-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dg-review-rail {
+    position: static;
+  }
+}
+
+@media (max-width: 960px) {
+  .dg-sidebar-wrap {
+    display: none;
+  }
+
+  .dg-login-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dg-login-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .dg-workspace {
+    padding: 12px 14px 40px;
+  }
+
+  .dg-mobile-only {
+    display: flex;
+  }
+
+  .dg-desktop-only {
+    display: none;
+  }
+}
