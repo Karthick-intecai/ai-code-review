@@ -20,7 +20,7 @@ import {
   Text,
 } from '@fruit-labs/design';
 import { ApiError, apiFetch } from '@/lib/api';
-import { ReviewProgressEvent, useReviewSocket } from '@/lib/use-review-socket';
+import { useReviewSocket, useReviewSocketContext } from '@/lib/use-review-socket';
 import { ReviewStatusBadge } from '@/components/StatusBadges';
 import { DashboardStats } from '@/types';
 
@@ -29,7 +29,7 @@ export default function DashboardPage() {
   const [stats, setStats] = React.useState<DashboardStats | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [liveEvents, setLiveEvents] = React.useState<ReviewProgressEvent[]>([]);
+  const { liveEvents } = useReviewSocketContext();
 
   const loadStats = React.useCallback(async () => {
     setLoading(true);
@@ -53,11 +53,6 @@ export default function DashboardPage() {
   }, [loadStats]);
 
   useReviewSocket((event) => {
-    setLiveEvents((prev) => [
-      event,
-      ...prev.filter((e) => e.reviewId !== event.reviewId),
-    ].slice(0, 5));
-
     if (event.stage === 'reviewed' || event.stage === 'posted' || event.stage === 'failed') {
       void loadStats();
     }

@@ -30,11 +30,21 @@ function getSocketBaseUrl(): string {
   return apiUrl.replace(/\/api\/?$/, '');
 }
 
-export function useReviewSocket(
-  onProgress: (event: ReviewProgressEvent) => void,
-) {
-  const callbackRef = React.useRef(onProgress);
-  callbackRef.current = onProgress;
+type ProgressListener = (event: ReviewProgressEvent) => void;
+
+interface ReviewSocketContextValue {
+  liveEvents: ReviewProgressEvent[];
+  subscribe: (listener: ProgressListener) => () => void;
+}
+
+const ReviewSocketContext = React.createContext<ReviewSocketContextValue>({
+  liveEvents: [],
+  subscribe: () => () => {},
+});
+
+export function ReviewSocketProvider({ children }: { children: React.ReactNode }) {
+  const [liveEvents, setLiveEvents] = React.useState<ReviewProgressEvent[]>([]);
+  const listenersRef = React.useRef<Set<ProgressListener>>(new Set());
 
   React.useEffect(() => {
     const socket: Socket = io(getSocketBaseUrl(), {
@@ -43,11 +53,44 @@ export function useReviewSocket(
     });
 
     socket.on('review:progress', (event: ReviewProgressEvent) => {
-      callbackRef.current(event);
+      setLiveEvents((prev) =>
+        [event, ...prev.filter((e) => e.reviewId !== event.reviewId)].slice(0, 8),
+      );
+      listenersRef.current.forEach((listener) => listener(event));
     });
 
     return () => {
       socket.disconnect();
     };
   }, []);
+
+  const subscribe = React.useCallback((listener: ProgressListener) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const value = React.useMemo(
+    () => ({ liveEvents, subscribe }),
+    [liveEvents, subscribe],
+  );
+
+  return React.createElement(ReviewSocketContext.Provider, { value }, children);
+}
+
+export function useReviewSocketContext() {
+  return React.useContext(ReviewSocketContext);
+}
+
+export function useReviewSocket(onProgress: (event: ReviewProgressEvent) => void) {
+  const { subscribe } = React.useContext(ReviewSocketContext);
+  const callbackRef = React.useRef(onProgress);
+  callbackRef.current = onProgress;
+
+  React.useEffect(() => {
+    return subscribe((event) => {
+      callbackRef.current(event);
+    });
+  }, [subscribe]);
 }

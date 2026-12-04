@@ -13,6 +13,7 @@ import {
 } from '@fruit-labs/design';
 import { DiffGuardLogo } from './DiffGuardLogo';
 import { apiFetch } from '@/lib/api';
+import { ReviewSocketProvider } from '@/lib/use-review-socket';
 import { DUMMY_USER } from '@/lib/dummy-data';
 import { Repository, User } from '@/types';
 
@@ -66,7 +67,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="dg-shell">
+    <ReviewSocketProvider>
+      <div className="dg-shell">
       <div style={{ padding: '12px 12px 0' }}>
         <AppHeader
           brand="DiffGuard"
@@ -178,5 +180,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="dg-main">{children}</main>
       </div>
     </div>
+    </ReviewSocketProvider>
   );
 }

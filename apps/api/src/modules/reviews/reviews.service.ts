@@ -48,7 +48,7 @@ export class ReviewsService {
   ) {
     const prDetail = await this.pullRequestsService.getDetail(userId, repoId, prNumber);
     const settings = await this.settingsService.getOrCreate(userId);
-    const autoPost = options?.autoPost ?? false;
+    const autoPost = options?.autoPost ?? settings.autoApproveAndPost;
 
     const review = await this.reviewModel.create({
       userId: new Types.ObjectId(userId),
@@ -83,7 +83,7 @@ export class ReviewsService {
     await this.reviewModel.updateOne({ _id: review._id }, { jobId: job.id });
     await this.prModel.updateOne(
       { _id: new Types.ObjectId(prDetail.id) },
-      { reviewStatus: 'queued' },
+      { reviewStatus: 'queued', lastReviewedSha: prDetail.headSha },
     );
 
     this.eventsGateway.emitReviewProgress(userId, {
