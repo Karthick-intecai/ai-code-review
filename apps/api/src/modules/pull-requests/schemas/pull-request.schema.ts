@@ -40,6 +40,9 @@ export class PullRequest {
   @Prop({ required: true })
   headSha!: string;
 
+  @Prop()
+  lastReviewedSha?: string;
+
   @Prop({ required: true })
   baseBranch!: string;
 
