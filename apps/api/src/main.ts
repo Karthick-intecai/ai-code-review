@@ -9,7 +9,7 @@ import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 import { AUTH_COOKIE_NAME } from './modules/auth/strategies/jwt.strategy';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const configService = app.get(ConfigService);
 
   app.setGlobalPrefix('api');

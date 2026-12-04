@@ -3,20 +3,24 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  Badge,
   BarChart,
   Button,
   Callout,
+  Card,
   DonutChart,
   EmptyState,
   Grid,
   Heading,
   Skeleton,
+  Spinner,
   Stack,
   StatTile,
   Table,
   Text,
 } from '@fruit-labs/design';
 import { ApiError, apiFetch } from '@/lib/api';
+import { ReviewProgressEvent, useReviewSocket } from '@/lib/use-review-socket';
 import { ReviewStatusBadge } from '@/components/StatusBadges';
 import { DashboardStats } from '@/types';
 
@@ -25,6 +29,7 @@ export default function DashboardPage() {
   const [stats, setStats] = React.useState<DashboardStats | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [liveEvents, setLiveEvents] = React.useState<ReviewProgressEvent[]>([]);
 
   const loadStats = React.useCallback(async () => {
     setLoading(true);
@@ -46,6 +51,17 @@ export default function DashboardPage() {
   React.useEffect(() => {
     void loadStats();
   }, [loadStats]);
+
+  useReviewSocket((event) => {
+    setLiveEvents((prev) => [
+      event,
+      ...prev.filter((e) => e.reviewId !== event.reviewId),
+    ].slice(0, 5));
+
+    if (event.stage === 'reviewed' || event.stage === 'posted' || event.stage === 'failed') {
+      void loadStats();
+    }
+  });
 
   if (loading) {
     return (
@@ -122,6 +138,52 @@ export default function DashboardPage() {
           footnote="Approved or edited before post"
         />
       </Grid>
+
+      {liveEvents.length > 0 && (
+        <Card title="Live Review Stream" subtitle="Real-time PR review, approval, and posting status">
+          <Stack gap={2}>
+            {liveEvents.map((ev) => (
+              <Stack
+                key={ev.reviewId}
+                direction="row"
+                justify="space-between"
+                align="center"
+                wrap
+                gap={2}
+              >
+                <Stack direction="row" gap={2} align="center">
+                  {(ev.stage === 'queued' ||
+                    ev.stage === 'processing' ||
+                    ev.stage === 'approving' ||
+                    ev.stage === 'posting') && <Spinner size={14} />}
+                  <Text size="footnote" weight={600}>
+                    {ev.repoName ?? 'Repository'} #{ev.prNumber}
+                  </Text>
+                  {ev.prTitle && (
+                    <Text size="footnote" tone="secondary">
+                      {ev.prTitle}
+                    </Text>
+                  )}
+                </Stack>
+                <Badge
+                  tone={
+                    ev.stage === 'posted'
+                      ? 'success'
+                      : ev.stage === 'failed'
+                        ? 'danger'
+                        : ev.stage === 'reviewed'
+                          ? 'warning'
+                          : 'accent'
+                  }
+                  dot
+                >
+                  {ev.stage}
+                </Badge>
+              </Stack>
+            ))}
+          </Stack>
+        </Card>
+      )}
 
       {stats.recentReviews.length === 0 ? (
         <EmptyState

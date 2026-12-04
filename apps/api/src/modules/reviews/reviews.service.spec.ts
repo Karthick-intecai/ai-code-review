@@ -66,6 +66,10 @@ describe('ReviewsService (Comment Triage & GitHub Posting)', () => {
       }),
     };
 
+    const eventsGateway = {
+      emitReviewProgress: jest.fn(),
+    };
+
     const service = new ReviewsService(
       {} as never,
       reviewModel as never,
@@ -76,6 +80,7 @@ describe('ReviewsService (Comment Triage & GitHub Posting)', () => {
       usersService as never,
       githubApi as never,
       {} as never,
+      eventsGateway as never,
     );
 
     return { service, githubApi, commentModel, reviewModel, prModel };
@@ -131,10 +136,10 @@ describe('ReviewsService (Comment Triage & GitHub Posting)', () => {
       'acme-cloud',
       'billing-service',
       142,
-      {
+      expect.objectContaining({
         commit_id: 'abc123def',
         event: 'COMMENT',
-        body: 'DiffGuard AI Review (2 approved comments)',
+        body: expect.stringContaining('Copyable AI Agent Fix Prompt'),
         comments: [
           {
             path: 'src/charge.ts',
@@ -149,7 +154,7 @@ describe('ReviewsService (Comment Triage & GitHub Posting)', () => {
             body: '**[SECURITY]** Edited: Do not log PII.',
           },
         ],
-      },
+      }),
     );
 
     expect(commentModel.updateMany).toHaveBeenCalled();

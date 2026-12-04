@@ -7,12 +7,14 @@ import { CryptoModule } from './common/crypto/crypto.module';
 import { GithubModule } from './common/github/github.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { EventsModule } from './modules/events/events.module';
 import { LlmModule } from './modules/llm/llm.module';
 import { PullRequestsModule } from './modules/pull-requests/pull-requests.module';
 import { RepositoriesModule } from './modules/repositories/repositories.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { UsersModule } from './modules/users/users.module';
+import { WebhooksModule } from './modules/webhooks/webhooks.module';
 
 @Module({
   imports: [
@@ -37,6 +39,7 @@ import { UsersModule } from './modules/users/users.module';
     }),
     CryptoModule,
     GithubModule,
+    EventsModule,
     UsersModule,
     AuthModule,
     RepositoriesModule,
@@ -45,6 +48,7 @@ import { UsersModule } from './modules/users/users.module';
     LlmModule,
     DashboardModule,
     SettingsModule,
+    WebhooksModule,
   ],
 })
 export class AppModule {}

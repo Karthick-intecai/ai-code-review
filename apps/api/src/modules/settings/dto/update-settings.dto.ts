@@ -24,4 +24,9 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   autoQueueOnOpen?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  autoApproveAndPost?: boolean;
 }

@@ -26,6 +26,7 @@ import {
   toast,
 } from '@fruit-labs/design';
 import { ApiError, apiFetch } from '@/lib/api';
+import { useReviewSocket } from '@/lib/use-review-socket';
 import {
   CommentStatusBadge,
   ReviewStatusBadge,
@@ -127,6 +128,26 @@ export default function PullRequestReviewPage() {
   React.useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
+
+  useReviewSocket((event) => {
+    if (event.repoId !== repoId || event.prNumber !== prNumber) return;
+    if (
+      event.stage === 'queued' ||
+      event.stage === 'processing' ||
+      event.stage === 'approving' ||
+      event.stage === 'posting'
+    ) {
+      setReviewing(true);
+      setJobState(event.stage);
+    } else if (event.stage === 'reviewed' || event.stage === 'posted') {
+      setReviewing(false);
+      setJobState(null);
+      void loadDetail();
+    } else if (event.stage === 'failed') {
+      setReviewing(false);
+      setJobState(null);
+    }
+  });
 
   const handleRunAiReview = async () => {
     setReviewing(true);
