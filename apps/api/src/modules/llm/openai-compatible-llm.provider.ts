@@ -24,9 +24,9 @@ export class OpenAiCompatibleLlmProvider implements LlmProvider {
   async reviewDiff(input: LlmReviewInput): Promise<AiReviewCommentItem[]> {
     const apiKey = this.configService.getOrThrow<string>('LLM_API_KEY').trim();
     const rawBaseUrl = this.configService.getOrThrow<string>('LLM_BASE_URL').trim();
-    const envModel = this.configService.getOrThrow<string>('LLM_DEFAULT_MODEL').trim();
+    const envModel = this.configService.get<string>('LLM_DEFAULT_MODEL')?.trim();
 
-    if (!apiKey || apiKey === 'your_llm_api_key') {
+    if (!apiKey || apiKey.startsWith('your_')) {
       throw new ServiceUnavailableException('LLM_API_KEY is not configured in apps/api/.env.');
     }
 
@@ -98,7 +98,7 @@ export class OpenAiCompatibleLlmProvider implements LlmProvider {
     return this.validator.parseAndValidate(content, allowedFiles);
   }
 
-  private callChatCompletions(
+  private async callChatCompletions(
     endpoint: string,
     apiKey: string,
     model: string,
@@ -114,13 +114,20 @@ export class OpenAiCompatibleLlmProvider implements LlmProvider {
       body.response_format = { type: 'json_object' };
     }
 
-    return fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60_000);
+    try {
+      return await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 }

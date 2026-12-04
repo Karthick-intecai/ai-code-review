@@ -23,7 +23,7 @@ const HIGHLIGHTS = [
   {
     icon: 'lock',
     title: 'Human-in-the-loop by default',
-    description: 'Every Grok suggestion stays local until you explicitly approve or edit it.',
+    description: 'Every DiffGuard AI suggestion stays local until you explicitly approve or edit it.',
   },
   {
     icon: 'info',
@@ -65,7 +65,7 @@ export default function LoginPage() {
           <Text weight={700} size="headline">
             DiffGuard
           </Text>
-          <Badge tone="accent">Grok AI</Badge>
+          <Badge tone="accent">DiffGuard AI</Badge>
         </Stack>
 
         <IconButton
@@ -96,7 +96,7 @@ export default function LoginPage() {
                   AI code reviews you actually control.
                 </Heading>
                 <Text tone="secondary" size="body">
-                  Connect your GitHub repositories, let Grok inspect every pull request diff, and
+                  Connect your GitHub repositories, let DiffGuard AI inspect every pull request diff, and
                   approve, edit, or reject each comment before a single word hits GitHub.
                 </Text>
               </Stack>
@@ -151,7 +151,7 @@ export default function LoginPage() {
             <div className="dg-login-preview">
               <Card
                 title="PR #142 · fix: idempotent Stripe retries"
-                subtitle="acme-cloud/billing-service · Grok 3 Mini"
+                subtitle="acme-cloud/billing-service · DiffGuard AI"
                 actions={<Badge tone="warning" dot>Pending approval</Badge>}
               >
                 <Stack gap={4}>

@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUrl,
   Matches,
   Max,
   Min,
@@ -62,7 +63,7 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   LLM_API_KEY!: string;
 
-  @IsString()
+  @IsUrl({ require_tld: false })
   @IsNotEmpty()
   LLM_BASE_URL!: string;
 

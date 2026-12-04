@@ -50,11 +50,9 @@ export class AiReviewValidator {
     rawContent: string,
     allowedFiles: Set<string>,
   ): AiReviewCommentItem[] {
-    const cleaned = rawContent
-      .trim()
-      .replace(/^```(?:json)?\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim();
+    const trimmed = rawContent.trim();
+    const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    const cleaned = fenceMatch ? fenceMatch[1].trim() : trimmed;
 
     let parsed: unknown;
     try {

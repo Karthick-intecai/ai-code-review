@@ -6,7 +6,7 @@ import { Providers } from '@/components/Providers';
 
 export const metadata: Metadata = {
   title: 'DiffGuard — AI Code Review Dashboard',
-  description: 'Connect GitHub repositories, run Grok-powered AI pull request reviews, and approve comments before posting.',
+  description: 'Connect GitHub repositories, run DiffGuard AI pull request reviews, and approve comments before posting.',
 };
 
 export default function RootLayout({
